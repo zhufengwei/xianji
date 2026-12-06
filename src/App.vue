@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import AMapLoader from '@amap/amap-jsapi-loader'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 
 type Layer = { id: string; title: string; items: { id: string; name: string; icon: string; color: string }[] }
 type Pin = { id: number; title: string; kind: string; desc: string; icon: string; color: string; lng: number; lat: number; status: string }
@@ -22,10 +23,8 @@ const selectedLayers = ref<string[]>(layers.flatMap(g => g.items.map(i => i.id))
 const expanded = ref<string[]>(layers.map(g => g.id))
 const panel = ref(false), selected = ref<Pin|null>(null), keyword = ref(''), activeTab = ref('附近')
 const mapStatus = ref('正在准备地图…')
-const hasKey = Boolean(import.meta.env.VITE_AMAP_KEY)
-let map: any = null
-let markerInstances: any[] = []
-let AMapRef: any = null
+let map: L.Map | null = null
+let markerInstances: L.Marker[] = []
 const filteredPins = computed(() => pins.filter(p => {
   const item = layers.flatMap(g=>g.items).find(i=>i.name===p.kind || i.id===p.status)
   const enabled = item ? selectedLayers.value.includes(item.id) : true
@@ -36,48 +35,36 @@ function toggleLayer(id:string) { selectedLayers.value = selectedLayers.value.in
 function toggleGroup(id:string) { expanded.value = expanded.value.includes(id) ? expanded.value.filter(x=>x!==id) : [...expanded.value,id] }
 function resetLayers() { selectedLayers.value = layers.flatMap(g=>g.items.map(i=>i.id)); renderMarkers() }
 function renderMarkers() {
-  if (!map || !AMapRef) return
-  markerInstances.forEach(m=>map.remove(m)); markerInstances=[]
+  if (!map) return
+  markerInstances.forEach(m=>m.remove()); markerInstances=[]
   filteredPins.value.forEach(p => {
-    const content = document.createElement('button')
-    content.className = 'map-marker'
-    content.style.setProperty('--pin-color', p.color)
-    content.innerHTML = '<span>'+p.icon+'</span><b>'+p.title+'</b>'
-    content.addEventListener('click', () => { selected.value=p })
-    const marker = new AMapRef.Marker({position:[p.lng,p.lat],content,offset:new AMapRef.Pixel(-48,-24),anchor:'bottom-center'})
-    map.add(marker); markerInstances.push(marker)
+    const icon = L.divIcon({className:'xianji-marker-wrap',html:'<div class="map-marker" style="--pin-color:'+p.color+'"><span>'+p.icon+'</span><b>'+p.title+'</b></div>',iconSize:[96,76],iconAnchor:[48,68]})
+    const marker = L.marker([p.lat,p.lng],{icon}).addTo(map!)
+    marker.on('click',()=>{selected.value=p})
+    markerInstances.push(marker)
   })
 }
-async function initMap() {
-  if (!hasKey) { mapStatus.value='请配置高德地图 Key 后显示真实地图'; return }
-  try {
-    const securityCode = import.meta.env.VITE_AMAP_SECURITY_CODE
-    if (securityCode) (window as any)._AMapSecurityConfig = { securityJsCode: securityCode }
-    AMapRef = await AMapLoader.load({key:import.meta.env.VITE_AMAP_KEY,version:'2.0',plugins:['AMap.Scale','AMap.ToolBar']})
-    map = new AMapRef.Map('real-map',{zoom:14,center:[120.0868,30.8944],viewMode:'3D',pitch:42,mapStyle:'amap://styles/normal',resizeEnable:true})
-    map.addControl(new AMapRef.Scale())
-    mapStatus.value='真实地图已加载 · 湖州吴兴区'
-    renderMarkers()
-  } catch (error) {
-    console.error('AMap initialization failed',error)
-    mapStatus.value='地图加载失败，请检查 Key、白名单和网络'
-  }
+function initMap() {
+  map = L.map('real-map',{zoomControl:false,attributionControl:true,preferCanvas:true}).setView([30.8944,120.0868],14)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'}).addTo(map)
+  L.control.zoom({position:'bottomright'}).addTo(map)
+  mapStatus.value='真实地图已加载 · 湖州吴兴区 · © OpenStreetMap'
+  renderMarkers()
 }
 function locate() {
   if (!navigator.geolocation) { mapStatus.value='当前浏览器不支持定位'; return }
   navigator.geolocation.getCurrentPosition(pos => {
-    if (map && AMapRef) { const point=[pos.coords.longitude,pos.coords.latitude]; map.setZoomAndCenter(16,point); new AMapRef.Marker({position:point,map,title:'我的位置',content:'<div class="my-location"></div>',offset:new AMapRef.Pixel(-10,-10)}) }
-    else mapStatus.value='已获取定位；配置地图 Key 后可在地图上显示'
+    if (map) { const point:L.LatLngExpression=[pos.coords.latitude,pos.coords.longitude]; map.setView(point,16); L.circleMarker(point,{radius:8,color:'#fff',weight:4,fillColor:'#1989ed',fillOpacity:1}).addTo(map).bindPopup('我的位置').openPopup() }
   },()=>{mapStatus.value='定位未成功，请检查浏览器定位权限'},{enableHighAccuracy:true,timeout:10000})
 }
 onMounted(initMap)
-onBeforeUnmount(()=>{ if(map){map.destroy();map=null} })
+onBeforeUnmount(()=>{ if(map){map.remove();map=null} })
 </script>
 
 <template>
 <main class="app-shell">
   <div id="real-map" class="real-map"></div>
-  <div v-if="!hasKey || mapStatus.includes('失败')" class="map-state"><span>🗺️</span><b>{{mapStatus}}</b><small>{{hasKey ? '请检查高德控制台配置' : '真实地图接入已就绪，等待开发者 Key'}}</small></div>
+  <div v-if="mapStatus.includes('失败')" class="map-state"><span>🗺️</span><b>{{mapStatus}}</b><small>请检查网络连接后重试</small></div>
   <header class="top-ui">
     <div class="topline"><div class="brand">闲集</div><div class="location">📍 让附近的人彼此发现</div><button class="city">📍 湖州 · 吴兴区⌄</button></div>
     <label class="searchbar"><span>⌕</span><input v-model="keyword" placeholder="搜索附近的活动、服务或需求…" /></label>
@@ -100,7 +87,7 @@ onBeforeUnmount(()=>{ if(map){map.destroy();map=null} })
     <div class="panel-grip"></div>
     <div class="nearby-title"><div><b>▮ 附近正在发生</b><small>探索身边的人和事</small></div><button>更多 ›</button></div>
     <div class="feed-tabs"><button v-for="tab in ['附近','活动','服务','商家']" :key="tab" :class="{chosen:activeTab===tab}" @click="activeTab=tab">{{tab}}</button></div>
-    <div class="feed-cards"><button v-for="pin in feed.slice(0,3)" :key="pin.id" class="feed-card" @click="selected=pin;map?.setZoomAndCenter(16,[pin.lng,pin.lat])"><span class="card-art" :style="{'--pin-color':pin.color}">{{pin.icon}}</span><b>{{pin.title}}</b><small>{{pin.desc}}</small></button></div>
+    <div class="feed-cards"><button v-for="pin in feed.slice(0,3)" :key="pin.id" class="feed-card" @click="selected=pin;map?.setView([pin.lat,pin.lng],16)"><span class="card-art" :style="{'--pin-color':pin.color}">{{pin.icon}}</span><b>{{pin.title}}</b><small>{{pin.desc}}</small></button></div>
   </section>
   <button class="publish-btn" @click="mapStatus='发布功能将在下一阶段接入'">＋</button>
   <footer class="bottom-nav"><button class="current"><b>◆</b><small>首页</small></button><button><b>♧</b><small>消息</small></button><button><b>♙</b><small>我的</small></button></footer>
