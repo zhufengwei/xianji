@@ -11,3 +11,12 @@
 .my-location-pulse span{width:15px;height:15px;border-radius:50%;background:#1689ed;border:3px solid white;box-shadow:0 1px 5px #163c6a70}
 @keyframes location-ring{0%{box-shadow:0 0 0 0 #1689ed55}70%{box-shadow:0 0 0 12px #1689ed00}100%{box-shadow:0 0 0 0 #1689ed00}}
 @keyframes locate-pulse{50%{transform:scale(.94);opacity:.65}}
+
+.group-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.group-master,.group-expand{border:0;background:transparent;display:flex;align-items:center;gap:7px;padding:3px 0;color:#26352b}
+.group-master{font-size:13px;text-align:left}
+.group-expand{font-size:10px;color:#8b998e;white-space:nowrap}
+.map-message{inset:auto;top:185px;left:12px;right:12px;bottom:auto;z-index:10;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;padding:12px 14px;background:#ffffffef;border-radius:14px;box-shadow:0 4px 18px #263b2926;text-align:left;color:#34443a;backdrop-filter:blur(10px)}
+.map-message>span{font-size:20px;flex-shrink:0}
+.map-message b{font-size:11px;line-height:1.5;flex:1}
+.map-message button{border:0;background:transparent;font-size:21px;color:#6b786d}
