@@ -4,7 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
 type Layer = { id: string; title: string; items: { id: string; name: string; icon: string; color: string }[] }
-type Pin = { id: number; title: string; kind: string; desc: string; icon: string; color: string; lng: number; lat: number; status: string }
+type Pin = { id: number; title: string; kind: string; categoryId: string; statusId: string; desc: string; icon: string; color: string; lng: number; lat: number; status: string }
 const layers: Layer[] = [
   { id: 'event', title: '社交与活动', items: [{id:'walk',name:'结伴活动',icon:'👥',color:'#ed5b91'},{id:'interest',name:'兴趣组队',icon:'🏆',color:'#f5a623'},{id:'sport',name:'运动健身',icon:'🏃',color:'#20ad68'},{id:'meal',name:'聚餐拼单',icon:'🍴',color:'#a76be8'}] },
   { id: 'service', title: '生活服务', items: [{id:'repair',name:'家庭维修',icon:'🔧',color:'#f39b22'},{id:'clean',name:'家政清洁',icon:'🏠',color:'#3297db'},{id:'care',name:'陪诊陪伴',icon:'✚',color:'#ec6875'},{id:'errand',name:'跑腿代办',icon:'🛵',color:'#21ae75'},{id:'pet',name:'宠物服务',icon:'🐾',color:'#89959b'},{id:'skill',name:'个人技能',icon:'🎓',color:'#a56be2'}] },
@@ -13,27 +13,39 @@ const layers: Layer[] = [
   { id: 'status', title: '地图内容状态', items: [{id:'now',name:'正在发生',icon:'⚡',color:'#28a5e8'},{id:'join',name:'等待参与',icon:'◷',color:'#f0a331'},{id:'bookable',name:'可预约',icon:'✓',color:'#48ad72'},{id:'open',name:'长期开放',icon:'∞',color:'#a36be4'}] }
 ]
 const pins: Pin[] = [
-  {id:1,title:'周末徒步',kind:'活动邀约',desc:'3 人同行 · 欢迎加入',icon:'🏃',color:'#25ae68',lng:120.0912,lat:30.8971,status:'等待参与'},
-  {id:2,title:'换灯泡',kind:'家庭维修',desc:'附近服务者 · 可预约',icon:'🔧',color:'#f19a24',lng:120.0808,lat:30.8918,status:'可预约'},
-  {id:3,title:'羽毛球活动',kind:'运动健身',desc:'今晚 19:00 · 报名中',icon:'🏸',color:'#e94f86',lng:120.0962,lat:30.8898,status:'正在发生'},
-  {id:4,title:'咖啡店',kind:'商家优惠',desc:'附近商家 · 优惠体验',icon:'☕',color:'#9560df',lng:120.0758,lat:30.8848,status:'长期开放'},
-  {id:5,title:'家政服务',kind:'家政清洁',desc:'可预约上门服务',icon:'🏠',color:'#329ce0',lng:120.1015,lat:30.8828,status:'可预约'}
+  {id:1,title:'周末徒步',kind:'活动邀约',categoryId:'walk',statusId:'join',desc:'3 人同行 · 欢迎加入',icon:'🏃',color:'#25ae68',lng:120.0912,lat:30.8971,status:'等待参与'},
+  {id:2,title:'换灯泡',kind:'家庭维修',categoryId:'repair',statusId:'bookable',desc:'附近服务者 · 可预约',icon:'🔧',color:'#f19a24',lng:120.0808,lat:30.8918,status:'可预约'},
+  {id:3,title:'羽毛球活动',kind:'运动健身',categoryId:'sport',statusId:'now',desc:'今晚 19:00 · 报名中',icon:'🏸',color:'#e94f86',lng:120.0962,lat:30.8898,status:'正在发生'},
+  {id:4,title:'咖啡店',kind:'商家优惠',categoryId:'deal',statusId:'open',desc:'附近商家 · 优惠体验',icon:'☕',color:'#9560df',lng:120.0758,lat:30.8848,status:'长期开放'},
+  {id:5,title:'家政服务',kind:'家政清洁',categoryId:'clean',statusId:'bookable',desc:'可预约上门服务',icon:'🏠',color:'#329ce0',lng:120.1015,lat:30.8828,status:'可预约'}
 ]
 const selectedLayers = ref<string[]>(layers.flatMap(g => g.items.map(i => i.id)))
 const expanded = ref<string[]>(layers.map(g => g.id))
 const panel = ref(false), selected = ref<Pin|null>(null), keyword = ref(''), activeTab = ref('附近')
 const mapStatus = ref('正在准备地图…')
+const locating = ref(false)
 let map: L.Map | null = null
 let markerInstances: L.Marker[] = []
-const filteredPins = computed(() => pins.filter(p => {
-  const item = layers.flatMap(g=>g.items).find(i=>i.name===p.kind || i.id===p.status)
-  const enabled = item ? selectedLayers.value.includes(item.id) : true
-  return enabled && (!keyword.value || p.title.includes(keyword.value) || p.kind.includes(keyword.value))
-}))
+let myLocationMarker: L.Marker | null = null
+let myAccuracyCircle: L.Circle | null = null
+const filteredPins = computed(() => pins.filter(p =>
+  selectedLayers.value.includes(p.categoryId) &&
+  selectedLayers.value.includes(p.statusId) &&
+  (!keyword.value || p.title.includes(keyword.value) || p.kind.includes(keyword.value))
+))
 const feed = computed(() => filteredPins.value.filter(p => activeTab.value==='附近' || (activeTab.value==='活动' ? p.kind.includes('活动') || p.kind.includes('运动') : activeTab.value==='服务' ? p.kind.includes('维修') || p.kind.includes('家政') : p.kind.includes('商家'))))
-function toggleLayer(id:string) { selectedLayers.value = selectedLayers.value.includes(id) ? selectedLayers.value.filter(x=>x!==id) : [...selectedLayers.value,id]; renderMarkers() }
+function toggleLayer(id:string) {
+  selectedLayers.value = selectedLayers.value.includes(id)
+    ? selectedLayers.value.filter(x=>x!==id)
+    : [...selectedLayers.value,id]
+  if (selected && !filteredPins.value.some(p=>p.id===selected.value?.id)) selected.value=null
+  renderMarkers()
+}
 function toggleGroup(id:string) { expanded.value = expanded.value.includes(id) ? expanded.value.filter(x=>x!==id) : [...expanded.value,id] }
-function resetLayers() { selectedLayers.value = layers.flatMap(g=>g.items.map(i=>i.id)); renderMarkers() }
+function resetLayers() {
+  selectedLayers.value = layers.flatMap(g=>g.items.map(i=>i.id))
+  renderMarkers()
+}
 function renderMarkers() {
   if (!map) return
   markerInstances.forEach(m=>m.remove()); markerInstances=[]
@@ -52,25 +64,55 @@ function initMap() {
   renderMarkers()
 }
 function locate() {
-  if (!navigator.geolocation) { mapStatus.value='当前浏览器不支持定位'; return }
+  if (!navigator.geolocation) {
+    mapStatus.value='此浏览器不支持 GPS 定位'
+    return
+  }
+  if (!window.isSecureContext) {
+    mapStatus.value='定位需要 HTTPS 安全连接'
+    return
+  }
+  locating.value=true
+  mapStatus.value='正在获取手机 GPS 位置…'
   navigator.geolocation.getCurrentPosition(pos => {
-    if (map) { const point:L.LatLngExpression=[pos.coords.latitude,pos.coords.longitude]; map.setView(point,16); L.circleMarker(point,{radius:8,color:'#fff',weight:4,fillColor:'#1989ed',fillOpacity:1}).addTo(map).bindPopup('我的位置').openPopup() }
-  },()=>{mapStatus.value='定位未成功，请检查浏览器定位权限'},{enableHighAccuracy:true,timeout:10000})
+    locating.value=false
+    if (!map) { mapStatus.value='地图尚未准备好，请稍后重试'; return }
+    const point:L.LatLngExpression=[pos.coords.latitude,pos.coords.longitude]
+    if (myLocationMarker) myLocationMarker.remove()
+    if (myAccuracyCircle) myAccuracyCircle.remove()
+    const locationIcon=L.divIcon({
+      className:'xianji-my-location',
+      html:'<div class="my-location-pulse"><span></span></div>',
+      iconSize:[30,30],
+      iconAnchor:[15,15]
+    })
+    myLocationMarker=L.marker(point,{icon:locationIcon,zIndexOffset:2000}).addTo(map)
+      .bindPopup('你现在的位置').openPopup()
+    myAccuracyCircle=L.circle(point,{radius:pos.coords.accuracy,color:'#1689ed',weight:1,fillColor:'#1689ed',fillOpacity:.10}).addTo(map)
+    map.flyTo(point,17,{duration:.8})
+    mapStatus.value='已定位到你的位置 · 精度约 '+Math.round(pos.coords.accuracy)+' 米'
+  },err => {
+    locating.value=false
+    if (err.code===1) mapStatus.value='定位权限被拒绝：请在浏览器网站设置中允许位置权限'
+    else if (err.code===2) mapStatus.value='暂时无法获取 GPS：请打开手机定位并移至开阔处'
+    else if (err.code===3) mapStatus.value='定位超时：请检查手机定位开关后重试'
+    else mapStatus.value='定位失败，请检查浏览器和手机定位设置'
+  },{enableHighAccuracy:true,timeout:25000,maximumAge:0})
 }
 onMounted(initMap)
-onBeforeUnmount(()=>{ if(map){map.remove();map=null} })
+onBeforeUnmount(()=>{ if(map){map.remove();map=null} myLocationMarker=null; myAccuracyCircle=null })
 </script>
 
 <template>
 <main class="app-shell">
   <div id="real-map" class="real-map"></div>
-  <div v-if="mapStatus.includes('失败')" class="map-state"><span>🗺️</span><b>{{mapStatus}}</b><small>请检查网络连接后重试</small></div>
+  <div v-if="mapStatus.includes('失败') || mapStatus.includes('权限') || mapStatus.includes('超时') || mapStatus.includes('GPS')" class="map-state map-message"><span>📍</span><b>{{mapStatus}}</b><small>点击地图定位按钮可以重新尝试</small></div>
   <header class="top-ui">
     <div class="topline"><div class="brand">闲集</div><div class="location">📍 让附近的人彼此发现</div><button class="city">📍 湖州 · 吴兴区⌄</button></div>
     <label class="searchbar"><span>⌕</span><input v-model="keyword" placeholder="搜索附近的活动、服务或需求…" /></label>
     <div class="quick-filters"><button class="filter active" @click="resetLayers">全部⌄</button><button class="filter" @click="activeTab='活动'">🏃 活动</button><button class="filter" @click="activeTab='服务'">🛠 服务</button><button class="filter" @click="activeTab='商家'">🏪 商家</button><button class="filter" @click="panel=true">📍 场地</button><button class="layer-round" @click="panel=!panel">▱</button></div>
   </header>
-  <button class="locate-btn" @click="locate">◎</button>
+  <button class="locate-btn" :class="{locating}" :disabled="locating" @click="locate" :aria-label="locating ? '正在定位' : '定位到我的位置'">{{locating ? '…' : '◎'}}</button>
   <aside v-if="panel" class="layer-panel">
     <div class="panel-head"><b>▱ 地图图层</b><button @click="panel=false">×</button></div>
     <div class="all-row"><b>📍 显示全部</b><button class="switch" :class="{enabled:selectedLayers.length>0}" @click="selectedLayers.length ? selectedLayers=[] : resetLayers()"></button></div>
