@@ -13,7 +13,8 @@ const pins:Pin[]=[
 const visible=computed(()=>pins.filter(p=>chosen.value.includes(layers.find(l=>l.name===p.kind)?.id||'')))
 const selected=computed(()=>pins.find(p=>p.id===active.value))
 const feed=computed(()=>pins.filter(p=>(tab.value==='附近'||p.kind.includes(tab.value==='活动'?'活动':tab.value==='服务'?'服务':'吃喝'))&&(!keyword.value||p.title.includes(keyword.value))))
-function locate(){if(!navigator.geolocation){alert('浏览器不支持定位');return}navigator.geolocation.getCurrentPosition(p=>alert('定位成功：'+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+'。接入真实地图后将在地图上显示。'),()=>alert('定位失败，请检查浏览器定位权限。'),{enableHighAccuracy:true,timeout:10000})}
+function publish(){window.alert('发布功能将在下一阶段接入')}
+function locate(){if(!navigator.geolocation){window.alert('浏览器不支持定位');return}navigator.geolocation.getCurrentPosition(p=>window.alert('定位成功：'+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+'。接入真实地图后将在地图上显示。'),()=>window.alert('定位失败，请检查浏览器定位权限。'),{enableHighAccuracy:true,timeout:10000})}
 </script>
 <template>
 <main class="app">
@@ -33,6 +34,6 @@ function locate(){if(!navigator.geolocation){alert('浏览器不支持定位');r
 </section>
 <section class="sheet"><div class="handle"></div><div class="sheettitle"><span><strong>附近正在发生</strong><small>发现身边有趣的人和事</small></span><button>更多　›</button></div><nav><button v-for="t in ['附近','活动','服务','商家']" :class="{on:tab===t}" @click="tab=t">{{t}}</button></nav>
 <article v-for="p in feed.slice(0,4)" :key="p.id" @click="active=p.id"><span class="feedicon">{{p.icon}}</span><span class="feedtext"><b>{{p.title}}</b><small>{{p.desc}}</small></span><i>›</i></article>
-</section><button class="publish" @click="alert('发布功能将在下一阶段接入')">＋ 发布</button><footer><button class="on">⌖<small>地图</small></button><button>♡<small>消息</small></button><button>♙<small>我的</small></button></footer>
+</section><button class="publish" @click="publish">＋ 发布</button><footer><button class="on">⌖<small>地图</small></button><button>♡<small>消息</small></button><button>♙<small>我的</small></button></footer>
 </main>
 </template>
