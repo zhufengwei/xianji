@@ -22,7 +22,8 @@ const pins: Pin[] = [
 const selectedLayers = ref<string[]>(layers.flatMap(g => g.items.map(i => i.id)))
 const expanded = ref<string[]>(layers.map(g => g.id))
 const panel = ref(false), selected = ref<Pin|null>(null), keyword = ref(''), activeTab = ref('附近')
-const mapStatus = ref('正在准备地图…')
+const mapStatus = ref('真实地图已加载')
+const locationMessage = ref('')
 const locating = ref(false)
 let map: L.Map | null = null
 let markerInstances: L.Marker[] = []
@@ -41,7 +42,13 @@ function toggleLayer(id:string) {
   if (selected && !filteredPins.value.some(p=>p.id===selected.value?.id)) selected.value=null
   renderMarkers()
 }
-function toggleGroup(id:string) { expanded.value = expanded.value.includes(id) ? expanded.value.filter(x=>x!==id) : [...expanded.value,id] }
+function toggleGroup(id:string) {
+ const g=layers.find(x=>x.id===id); if(!g)return
+ const ids=g.items.map(x=>x.id), allOn=ids.every(x=>selectedLayers.value.includes(x))
+ selectedLayers.value=allOn?selectedLayers.value.filter(x=>!ids.includes(x)):[...new Set([...selectedLayers.value,...ids])]
+ selected.value=null
+}
+function toggleExpand(id:string) { expanded.value=expanded.value.includes(id)?expanded.value.filter(x=>x!==id):[...expanded.value,id] }
 function selectQuickGroup(groupId:string) {
   const group=layers.find(g=>g.id===groupId)
   if (!group) return
@@ -74,18 +81,18 @@ function initMap() {
 }
 function locate() {
   if (!navigator.geolocation) {
-    mapStatus.value='此浏览器不支持 GPS 定位'
+    locationMessage.value='当前浏览器不支持定位，请使用手机 Chrome 打开网页'
     return
   }
   if (!window.isSecureContext) {
-    mapStatus.value='定位需要 HTTPS 安全连接'
+    locationMessage.value='定位需要 HTTPS，请使用 GitHub Pages 地址'
     return
   }
   locating.value=true
-  mapStatus.value='正在获取手机 GPS 位置…'
+  locationMessage.value='正在请求手机位置，请允许浏览器的位置权限…'
   navigator.geolocation.getCurrentPosition(pos => {
     locating.value=false
-    if (!map) { mapStatus.value='地图尚未准备好，请稍后重试'; return }
+    if (!map) { locationMessage.value='地图尚未准备好，请刷新页面重试'; return }
     const point:L.LatLngExpression=[pos.coords.latitude,pos.coords.longitude]
     if (myLocationMarker) myLocationMarker.remove()
     if (myAccuracyCircle) myAccuracyCircle.remove()
@@ -99,14 +106,14 @@ function locate() {
       .bindPopup('你现在的位置').openPopup()
     myAccuracyCircle=L.circle(point,{radius:pos.coords.accuracy,color:'#1689ed',weight:1,fillColor:'#1689ed',fillOpacity:.10}).addTo(map)
     map.flyTo(point,17,{duration:.8})
-    mapStatus.value='已定位到你的位置 · 精度约 '+Math.round(pos.coords.accuracy)+' 米'
+    locationMessage.value='已定位 · 精度约 '+Math.round(pos.coords.accuracy)+' 米'
   },err => {
     locating.value=false
-    if (err.code===1) mapStatus.value='定位权限被拒绝：请在浏览器网站设置中允许位置权限'
-    else if (err.code===2) mapStatus.value='暂时无法获取 GPS：请打开手机定位并移至开阔处'
-    else if (err.code===3) mapStatus.value='定位超时：请检查手机定位开关后重试'
-    else mapStatus.value='定位失败，请检查浏览器和手机定位设置'
-  },{enableHighAccuracy:true,timeout:25000,maximumAge:0})
+    if (err.code===1) locationMessage.value='定位权限被拒绝：Chrome 网站设置 → 位置信息 → 允许，然后刷新重试'
+    else if (err.code===2) locationMessage.value='手机暂时无法返回位置：请打开系统定位并检查网络/GPS'
+    else if (err.code===3) locationMessage.value='定位等待超时：请移到窗边或室外，再点击定位'
+    else locationMessage.value='定位失败，错误代码：'+err.code
+  },{enableHighAccuracy:true,timeout:60000,maximumAge:30000})
 }
 watch(() => filteredPins.value.map(p=>p.id).join(','), () => renderMarkers())
 onMounted(initMap)
@@ -116,7 +123,7 @@ onBeforeUnmount(()=>{ if(map){map.remove();map=null} myLocationMarker=null; myAc
 <template>
 <main class="app-shell">
   <div id="real-map" class="real-map"></div>
-  <div v-if="mapStatus.includes('失败') || mapStatus.includes('权限') || mapStatus.includes('超时') || mapStatus.includes('GPS')" class="map-state map-message"><span>📍</span><b>{{mapStatus}}</b><small>点击地图定位按钮可以重新尝试</small></div>
+  <div v-if="locationMessage" class="map-state map-message"><span>📍</span><b>{{locationMessage}}</b><button @click="locationMessage=''">×</button></div>
   <header class="top-ui">
     <div class="topline"><div class="brand">闲集</div><div class="location">📍 让附近的人彼此发现</div><button class="city">📍 湖州 · 吴兴区⌄</button></div>
     <label class="searchbar"><span>⌕</span><input v-model="keyword" placeholder="搜索附近的活动、服务或需求…" /></label>
@@ -127,7 +134,7 @@ onBeforeUnmount(()=>{ if(map){map.remove();map=null} myLocationMarker=null; myAc
     <div class="panel-head"><b>▱ 地图图层</b><button @click="panel=false">×</button></div>
     <div class="all-row"><b>📍 显示全部</b><button class="switch" :class="{enabled:selectedLayers.length>0}" @click="selectedLayers.length ? selectedLayers=[] : resetLayers()"></button></div>
     <section v-for="group in layers" :key="group.id" class="layer-group">
-      <button class="group-title" @click="toggleGroup(group.id)"><b>{{group.title}}</b><small>{{expanded.includes(group.id)?'收起⌃':'展开⌄'}}</small></button>
+      <div class="group-title"><button class="group-master" @click="toggleGroup(group.id)"><span class="check" :class="{checked:group.items.every(i=>selectedLayers.includes(i.id))}">{{group.items.every(i=>selectedLayers.includes(i.id))?'✓':''}}</span><b>{{group.title}}</b></button><button class="group-expand" @click="toggleExpand(group.id)">{{expanded.includes(group.id)?'收起⌃':'展开⌄'}}</button></div>
       <div v-if="expanded.includes(group.id)" class="layer-items">
         <button v-for="item in group.items" :key="item.id" class="layer-item" @click="toggleLayer(item.id)"><span class="check" :class="{checked:selectedLayers.includes(item.id)}">{{selectedLayers.includes(item.id)?'✓':''}}</span><i :style="{color:item.color}">{{item.icon}}</i><span>{{item.name}}</span></button>
       </div>
