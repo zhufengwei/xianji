@@ -79,45 +79,58 @@ function initMap() {
   mapStatus.value='真实地图已加载 · 湖州吴兴区 · © OpenStreetMap'
   renderMarkers()
 }
+let locationWatchId: number | null = null
 function locate() {
-  if (!navigator.geolocation) {
-    locationMessage.value='当前浏览器不支持定位，请使用手机 Chrome 打开网页'
+  if (!('geolocation' in navigator)) {
+    locationMessage.value='此浏览器没有提供 GPS 定位接口。请复制网址到手机 Chrome/Safari 打开'
     return
   }
   if (!window.isSecureContext) {
-    locationMessage.value='定位需要 HTTPS，请使用 GitHub Pages 地址'
+    locationMessage.value='网页不是安全 HTTPS 环境，浏览器已限制定位。请使用 GitHub Pages 地址'
     return
   }
+  if (locationWatchId !== null) {
+    navigator.geolocation.clearWatch(locationWatchId)
+    locationWatchId = null
+  }
   locating.value=true
-  locationMessage.value='正在请求手机位置，请允许浏览器的位置权限…'
-  navigator.geolocation.getCurrentPosition(pos => {
+  locationMessage.value='正在连接手机 GPS…请在浏览器弹窗中选择“允许”'
+  // watchPosition 会持续接收手机位置更新；首次定位成功后地图立即跳转，
+  // 后续位置变化时同步更新蓝点和精度圈。
+  locationWatchId = navigator.geolocation.watchPosition(pos => {
     locating.value=false
     if (!map) { locationMessage.value='地图尚未准备好，请刷新页面重试'; return }
     const point:L.LatLngExpression=[pos.coords.latitude,pos.coords.longitude]
-    if (myLocationMarker) myLocationMarker.remove()
-    if (myAccuracyCircle) myAccuracyCircle.remove()
-    const locationIcon=L.divIcon({
-      className:'xianji-my-location',
-      html:'<div class="my-location-pulse"><span></span></div>',
-      iconSize:[30,30],
-      iconAnchor:[15,15]
-    })
-    myLocationMarker=L.marker(point,{icon:locationIcon,zIndexOffset:2000}).addTo(map)
-      .bindPopup('你现在的位置').openPopup()
-    myAccuracyCircle=L.circle(point,{radius:pos.coords.accuracy,color:'#1689ed',weight:1,fillColor:'#1689ed',fillOpacity:.10}).addTo(map)
+    if (myLocationMarker) {
+      myLocationMarker.setLatLng(point)
+    } else {
+      const locationIcon=L.divIcon({
+        className:'xianji-my-location',
+        html:'<div class="my-location-pulse"><span></span></div>',
+        iconSize:[30,30],
+        iconAnchor:[15,15]
+      })
+      myLocationMarker=L.marker(point,{icon:locationIcon,zIndexOffset:2000}).addTo(map)
+        .bindPopup('你现在的位置')
+    }
+    if (myAccuracyCircle) {
+      myAccuracyCircle.setLatLng(point).setRadius(pos.coords.accuracy)
+    } else {
+      myAccuracyCircle=L.circle(point,{radius:pos.coords.accuracy,color:'#1689ed',weight:1,fillColor:'#1689ed',fillOpacity:.10}).addTo(map)
+    }
     map.flyTo(point,17,{duration:.8})
-    locationMessage.value='已定位 · 精度约 '+Math.round(pos.coords.accuracy)+' 米'
+    locationMessage.value='手机 GPS 已连接 · 精度约 '+Math.round(pos.coords.accuracy)+' 米'
   },err => {
     locating.value=false
-    if (err.code===1) locationMessage.value='定位权限被拒绝：Chrome 网站设置 → 位置信息 → 允许，然后刷新重试'
-    else if (err.code===2) locationMessage.value='手机暂时无法返回位置：请打开系统定位并检查网络/GPS'
-    else if (err.code===3) locationMessage.value='定位等待超时：请移到窗边或室外，再点击定位'
-    else locationMessage.value='定位失败，错误代码：'+err.code
-  },{enableHighAccuracy:true,timeout:60000,maximumAge:30000})
+    if (err.code===1) locationMessage.value='浏览器拒绝了定位：请在 Chrome 地址栏左侧的网站设置中，把“位置”改为允许'
+    else if (err.code===2) locationMessage.value='设备没有返回 GPS 位置：请检查系统定位开关，并移到室外重试'
+    else if (err.code===3) locationMessage.value='等待手机 GPS 超时：请在室外重试，或检查浏览器是否允许定位'
+    else locationMessage.value='浏览器定位接口错误，代码 '+err.code+'：'+err.message
+  },{enableHighAccuracy:true,timeout:30000,maximumAge:0})
 }
 watch(() => filteredPins.value.map(p=>p.id).join(','), () => renderMarkers())
 onMounted(initMap)
-onBeforeUnmount(()=>{ if(map){map.remove();map=null} myLocationMarker=null; myAccuracyCircle=null })
+onBeforeUnmount(()=>{ if(locationWatchId!==null) navigator.geolocation?.clearWatch(locationWatchId); locationWatchId=null; if(map){map.remove();map=null} myLocationMarker=null; myAccuracyCircle=null })
 </script>
 
 <template>
