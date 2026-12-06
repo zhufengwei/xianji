@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -42,6 +42,15 @@ function toggleLayer(id:string) {
   renderMarkers()
 }
 function toggleGroup(id:string) { expanded.value = expanded.value.includes(id) ? expanded.value.filter(x=>x!==id) : [...expanded.value,id] }
+function selectQuickGroup(groupId:string) {
+  const group=layers.find(g=>g.id===groupId)
+  if (!group) return
+  const statusIds=layers.find(g=>g.id==='status')?.items.map(i=>i.id) ?? []
+  selectedLayers.value=[...group.items.map(i=>i.id),...statusIds]
+  activeTab.value=groupId==='event'?'活动':groupId==='service'?'服务':groupId==='shop'?'商家':'附近'
+  selected.value=null
+  renderMarkers()
+}
 function resetLayers() {
   selectedLayers.value = layers.flatMap(g=>g.items.map(i=>i.id))
   renderMarkers()
@@ -99,6 +108,7 @@ function locate() {
     else mapStatus.value='定位失败，请检查浏览器和手机定位设置'
   },{enableHighAccuracy:true,timeout:25000,maximumAge:0})
 }
+watch(() => filteredPins.value.map(p=>p.id).join(','), () => renderMarkers())
 onMounted(initMap)
 onBeforeUnmount(()=>{ if(map){map.remove();map=null} myLocationMarker=null; myAccuracyCircle=null })
 </script>
@@ -110,7 +120,7 @@ onBeforeUnmount(()=>{ if(map){map.remove();map=null} myLocationMarker=null; myAc
   <header class="top-ui">
     <div class="topline"><div class="brand">闲集</div><div class="location">📍 让附近的人彼此发现</div><button class="city">📍 湖州 · 吴兴区⌄</button></div>
     <label class="searchbar"><span>⌕</span><input v-model="keyword" placeholder="搜索附近的活动、服务或需求…" /></label>
-    <div class="quick-filters"><button class="filter active" @click="resetLayers">全部⌄</button><button class="filter" @click="activeTab='活动'">🏃 活动</button><button class="filter" @click="activeTab='服务'">🛠 服务</button><button class="filter" @click="activeTab='商家'">🏪 商家</button><button class="filter" @click="panel=true">📍 场地</button><button class="layer-round" @click="panel=!panel">▱</button></div>
+    <div class="quick-filters"><button class="filter active" @click="resetLayers">全部⌄</button><button class="filter" @click="selectQuickGroup('event')">🏃 活动</button><button class="filter" @click="selectQuickGroup('service')">🛠 服务</button><button class="filter" @click="selectQuickGroup('shop')">🏪 商家</button><button class="filter" @click="selectQuickGroup('space');panel=true">📍 场地</button><button class="layer-round" @click="panel=!panel">▱</button></div>
   </header>
   <button class="locate-btn" :class="{locating}" :disabled="locating" @click="locate" :aria-label="locating ? '正在定位' : '定位到我的位置'">{{locating ? '…' : '◎'}}</button>
   <aside v-if="panel" class="layer-panel">
