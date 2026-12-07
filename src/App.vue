@@ -148,7 +148,7 @@ onBeforeUnmount(()=>{ if(locationWatchId!==null) navigator.geolocation?.clearWat
     <label class="searchbar"><span>⌕</span><input v-model="keyword" placeholder="搜索附近的活动、服务或需求…" /></label>
     <div class="quick-filters"><button class="filter active" @click="resetLayers">全部⌄</button><button class="filter" @click="selectQuickGroup('event')">🏃 活动</button><button class="filter" @click="selectQuickGroup('service')">🛠 服务</button><button class="filter" @click="selectQuickGroup('shop')">🏪 商家</button><button class="filter" @click="selectQuickGroup('space');panel=true">📍 场地</button><button class="layer-round" @click="panel=!panel">▱</button></div>
   </header>
-  <button class="locate-btn" :class="{locating}" :disabled="locating" @click="locate" :aria-label="locating ? '正在定位' : '定位到我的位置'"><span class="locate-symbol">◎</span><span>{{locating ? '定位中…' : '定位'}}</span></button>
+  <button class="locate-btn" :class="{locating}" :disabled="locating" @click="locate" :aria-label="locating ? '正在定位' : '定位到我的位置'" style="position:absolute!important;top:230px!important;right:16px!important;bottom:auto!important;z-index:10000!important;display:flex!important;visibility:visible!important;opacity:1!important"><span class="locate-symbol">◎</span><span>{{locating ? '定位中…' : '我的位置'}}</span></button>
   <aside v-if="panel" class="layer-panel">
     <div class="panel-head"><b>▱ 地图图层</b><button @click="panel=false">×</button></div>
     <div class="all-row"><b>📍 显示全部</b><button class="switch" :class="{enabled:selectedLayers.length>0}" @click="selectedLayers.length ? selectedLayers=[] : resetLayers()"></button></div>
