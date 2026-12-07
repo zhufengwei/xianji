@@ -68,3 +68,15 @@
 .pin-popup-meta{font-size:10px;color:#159b5c;font-weight:700}
 .pin-popup p{font-size:11px;color:#66756a;margin:6px 0 0;line-height:1.45}
 .publish-btn{bottom:calc(76px + env(safe-area-inset-bottom))}
+
+
+/* Xianji illustrated-city map skin: colorful real-world streets with playful floating pins */
+.leaflet-tile-pane{filter:saturate(1.16) brightness(1.045) contrast(.97)}
+.leaflet-container{background:#e8f1e7}
+.map-marker{position:relative;align-items:center;gap:5px;transform:translateY(-2px);filter:drop-shadow(0 3px 3px #29452b35)}
+.map-marker .marker-icon{width:48px;height:48px;border-radius:17px 17px 17px 5px;transform:rotate(-8deg);display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--pin-color) 78%,white),var(--pin-color));border:3px solid #fff;box-shadow:inset 0 2px 2px #ffffff80,0 3px 0 color-mix(in srgb,var(--pin-color) 65%,#314b37);font-size:23px;position:relative}
+.map-marker .marker-icon:after{content:"";position:absolute;inset:4px;border:1px solid #ffffff70;border-radius:11px 11px 11px 3px;pointer-events:none}
+.map-marker b{font-size:11px;font-weight:800;letter-spacing:.1px;background:linear-gradient(180deg,#fff 0%,#f7fbf5 100%);border:1px solid #ffffff;outline:1px solid #dfe9dc;padding:5px 9px;border-radius:10px;box-shadow:0 2px 5px #29452b22;color:#304536}
+.xianji-popup .leaflet-popup-content-wrapper{background:#fffdf7;border:1px solid #e6eddf;border-radius:16px}
+.xianji-popup .leaflet-popup-tip{background:#fffdf7}
+.pin-popup-meta{display:inline-block;background:#e8f6ec;padding:4px 7px;border-radius:8px}
