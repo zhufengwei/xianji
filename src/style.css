@@ -57,3 +57,14 @@
  .nearby-panel{padding-top:5px}
  .card-art{height:34px}
 }
+
+
+/* Map-first information model: no bottom activity feed */
+.leaflet-control-attribution{margin-bottom:76px!important}
+.leaflet-control-zoom{margin-bottom:76px!important}
+.xianji-popup .leaflet-popup-content-wrapper{border-radius:14px;padding:2px;box-shadow:0 5px 22px #1d382b35}
+.xianji-popup .leaflet-popup-content{margin:11px 14px;min-width:125px}
+.pin-popup strong{display:block;font-size:14px;color:#21352a;margin-bottom:5px}
+.pin-popup-meta{font-size:10px;color:#159b5c;font-weight:700}
+.pin-popup p{font-size:11px;color:#66756a;margin:6px 0 0;line-height:1.45}
+.publish-btn{bottom:calc(76px + env(safe-area-inset-bottom))}
