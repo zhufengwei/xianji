@@ -20,3 +20,40 @@
 .map-message>span{font-size:20px;flex-shrink:0}
 .map-message b{font-size:11px;line-height:1.5;flex:1}
 .map-message button{border:0;background:transparent;font-size:21px;color:#6b786d}
+
+
+/* Mobile map-first layout: reclaim screen space for the actual map */
+.top-ui{padding:calc(env(safe-area-inset-top) + 6px) 14px 5px;background:linear-gradient(180deg,#ffffffed 0%,#ffffffc9 78%,#ffffff00 100%)}
+.topline{height:36px;gap:9px}
+.brand{font-size:25px}
+.location{font-size:11px}
+.city{padding:6px 8px;font-size:10px}
+.searchbar{height:42px;margin-top:7px;padding:0 14px}
+.searchbar span{font-size:25px}
+.searchbar input{font-size:13px}
+.quick-filters{gap:6px;margin-top:7px;padding-bottom:2px}
+.filter{padding:7px 11px;font-size:11px}
+.layer-round{width:36px;height:36px;font-size:21px}
+.nearby-panel{left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));padding:7px 9px 8px;border-radius:17px}
+.panel-grip{width:28px;height:3px;margin:0 auto 6px}
+.nearby-title b{font-size:13px}
+.nearby-title small{display:none}
+.nearby-title button{font-size:10px}
+.feed-tabs{display:none}
+.feed-cards{gap:6px;margin-top:7px}
+.feed-card{min-width:0;max-width:none;flex:1;padding:0 0 6px;border-radius:10px}
+.card-art{height:42px;font-size:23px}
+.feed-card b{font-size:10px;margin-top:5px;padding:0 6px}
+.feed-card small{font-size:8px;margin-top:2px;padding:0 6px}
+.bottom-nav{height:64px;padding-bottom:env(safe-area-inset-bottom)}
+.publish-btn{bottom:calc(70px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:31px}
+.leaflet-control-attribution{margin-bottom:148px!important}
+.leaflet-control-zoom{margin-bottom:148px!important}
+.locate-btn{top:190px!important;right:14px!important}
+@media(max-height:700px){
+ .top-ui{padding-top:calc(env(safe-area-inset-top) + 3px)}
+ .searchbar{height:38px;margin-top:5px}
+ .quick-filters{margin-top:5px}
+ .nearby-panel{padding-top:5px}
+ .card-art{height:34px}
+}
