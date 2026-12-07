@@ -29,6 +29,14 @@ let map: L.Map | null = null
 let markerInstances: L.Marker[] = []
 let myLocationMarker: L.Marker | null = null
 let myAccuracyCircle: L.Circle | null = null
+const categoryLayerIds = computed(() => layers.filter(g=>g.id!=='status').flatMap(g=>g.items.map(i=>i.id)))
+const statusLayerIds = computed(() => layers.find(g=>g.id==='status')?.items.map(i=>i.id) ?? [])
+const activeQuickGroup = computed(() => {
+  const selectedCategories=categoryLayerIds.value.filter(id=>selectedLayers.value.includes(id))
+  if (selectedCategories.length===categoryLayerIds.value.length) return 'all'
+  const matched=layers.find(g=>g.id!=='status' && g.items.length===selectedCategories.length && g.items.every(i=>selectedCategories.includes(i.id)))
+  return matched?.id ?? ''
+})
 const filteredPins = computed(() => pins.filter(p =>
   selectedLayers.value.includes(p.categoryId) &&
   selectedLayers.value.includes(p.statusId) &&
@@ -47,6 +55,7 @@ function toggleGroup(id:string) {
  const ids=g.items.map(x=>x.id), allOn=ids.every(x=>selectedLayers.value.includes(x))
  selectedLayers.value=allOn?selectedLayers.value.filter(x=>!ids.includes(x)):[...new Set([...selectedLayers.value,...ids])]
  selected.value=null
+ // 图层开关只改变选择状态；统一由 filteredPins 监听器刷新地图，避免漏刷或重复刷
 }
 function toggleExpand(id:string) { expanded.value=expanded.value.includes(id)?expanded.value.filter(x=>x!==id):[...expanded.value,id] }
 function selectQuickGroup(groupId:string) {
@@ -135,7 +144,14 @@ function locate() {
     else locationMessage.value='浏览器定位接口错误，代码 '+err.code+'：'+err.message
   },{enableHighAccuracy:true,timeout:30000,maximumAge:0})
 }
-watch(() => filteredPins.value.map(p=>p.id).join(','), () => renderMarkers())
+watch(
+  () => filteredPins.value.map(p=>p.id).join(','),
+  () => {
+    renderMarkers()
+    if (selected.value && !filteredPins.value.some(p=>p.id===selected.value?.id)) selected.value=null
+  },
+  { flush:'post' }
+)
 onMounted(initMap)
 onBeforeUnmount(()=>{ if(locationWatchId!==null) navigator.geolocation?.clearWatch(locationWatchId); locationWatchId=null; if(map){map.remove();map=null} myLocationMarker=null; myAccuracyCircle=null })
 </script>
@@ -147,7 +163,7 @@ onBeforeUnmount(()=>{ if(locationWatchId!==null) navigator.geolocation?.clearWat
   <header class="top-ui">
     <div class="topline"><div class="brand">闲集</div><div class="location">📍 让附近的人彼此发现</div><button class="city">📍 湖州 · 吴兴区⌄</button></div>
     <label class="searchbar"><span>⌕</span><input v-model="keyword" placeholder="搜索附近的活动、服务或需求…" /></label>
-    <div class="quick-filters"><button class="filter active" @click="resetLayers">全部⌄</button><button class="filter" @click="selectQuickGroup('event')">🏃 活动</button><button class="filter" @click="selectQuickGroup('service')">🛠 服务</button><button class="filter" @click="selectQuickGroup('shop')">🏪 商家</button><button class="filter" @click="selectQuickGroup('space');panel=true">📍 场地</button><button class="layer-round" @click="panel=!panel">▱</button></div>
+    <div class="quick-filters"><button class="filter" :class="{active:activeQuickGroup==='all'}" @click="resetLayers">全部⌄</button><button class="filter" :class="{active:activeQuickGroup==='event'}" @click="selectQuickGroup('event')">🏃 活动</button><button class="filter" :class="{active:activeQuickGroup==='service'}" @click="selectQuickGroup('service')">🛠 服务</button><button class="filter" :class="{active:activeQuickGroup==='shop'}" @click="selectQuickGroup('shop')">🏪 商家</button><button class="filter" :class="{active:activeQuickGroup==='space'}" @click="selectQuickGroup('space');panel=true">📍 场地</button><button class="layer-round" @click="panel=!panel">▱</button></div>
   </header>
   <button class="locate-btn" :class="{locating}" :disabled="locating" @click="locate" :aria-label="locating ? '正在定位' : '定位到我的位置'" style="position:absolute!important;top:230px!important;right:16px!important;bottom:auto!important;z-index:10000!important;display:flex!important;visibility:visible!important;opacity:1!important"><span class="locate-symbol">◎</span><span>{{locating ? '定位中…' : '我的位置'}}</span></button>
   <aside v-if="panel" class="layer-panel">
