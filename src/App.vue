@@ -48,7 +48,6 @@ function toggleLayer(id:string) {
     ? selectedLayers.value.filter(x=>x!==id)
     : [...selectedLayers.value,id]
   if (selected && !filteredPins.value.some(p=>p.id===selected.value?.id)) selected.value=null
-  renderMarkers()
 }
 function toggleGroup(id:string) {
  const g=layers.find(x=>x.id===id); if(!g)return
