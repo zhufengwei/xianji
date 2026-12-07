@@ -80,6 +80,7 @@ function initMap() {
   renderMarkers()
 }
 let locationWatchId: number | null = null
+let centeredOnFirstFix = false
 function locate() {
   if (!('geolocation' in navigator)) {
     locationMessage.value='此浏览器没有提供 GPS 定位接口。请复制网址到手机 Chrome/Safari 打开'
@@ -94,6 +95,7 @@ function locate() {
     locationWatchId = null
   }
   locating.value=true
+  centeredOnFirstFix=false
   locationMessage.value='正在连接手机 GPS…请在浏览器弹窗中选择“允许”'
   // watchPosition 会持续接收手机位置更新；首次定位成功后地图立即跳转，
   // 后续位置变化时同步更新蓝点和精度圈。
@@ -118,7 +120,11 @@ function locate() {
     } else {
       myAccuracyCircle=L.circle(point,{radius:pos.coords.accuracy,color:'#1689ed',weight:1,fillColor:'#1689ed',fillOpacity:.10}).addTo(map)
     }
-    map.flyTo(point,17,{duration:.8})
+    // 首次定位或用户主动重新定位时移动地图；持续 GPS 更新只更新蓝点和精度圈，避免地图动画反复打断用户拖动。
+    if (!centeredOnFirstFix) {
+      map.flyTo(point,17,{duration:.8})
+      centeredOnFirstFix=true
+    }
     locationMessage.value='手机 GPS 已连接 · 精度约 '+Math.round(pos.coords.accuracy)+' 米'
   },err => {
     locating.value=false
