@@ -68,7 +68,8 @@ function renderMarkers() {
   filteredPins.value.forEach(p => {
     const icon = L.divIcon({className:'xianji-marker-wrap',html:'<div class="map-marker" style="--pin-color:'+p.color+'"><span>'+p.icon+'</span><b>'+p.title+'</b></div>',iconSize:[96,76],iconAnchor:[48,68]})
     const marker = L.marker([p.lat,p.lng],{icon}).addTo(map!)
-    marker.on('click',()=>{selected.value=p})
+    const popupHtml = '<div class="pin-popup"><strong>'+p.title+'</strong><div class="pin-popup-meta">'+p.kind+' · '+p.status+'</div><p>'+p.desc+'</p></div>'
+    marker.bindPopup(popupHtml,{className:'xianji-popup',closeButton:true,autoPan:true,maxWidth:220})
     markerInstances.push(marker)
   })
 }
@@ -160,13 +161,6 @@ onBeforeUnmount(()=>{ if(locationWatchId!==null) navigator.geolocation?.clearWat
     </section>
     <button class="reset-btn" @click="resetLayers">恢复默认</button>
   </aside>
-  <div v-if="selected" class="pin-detail"><button class="close-detail" @click="selected=null">×</button><span class="detail-icon">{{selected.icon}}</span><div><small>{{selected.kind}} · {{selected.status}}</small><b>{{selected.title}}</b><p>{{selected.desc}}</p></div></div>
-  <section class="nearby-panel">
-    <div class="panel-grip"></div>
-    <div class="nearby-title"><div><b>▮ 附近正在发生</b><small>探索身边的人和事</small></div><button>更多 ›</button></div>
-    <div class="feed-tabs"><button v-for="tab in ['附近','活动','服务','商家']" :key="tab" :class="{chosen:activeTab===tab}" @click="activeTab=tab">{{tab}}</button></div>
-    <div class="feed-cards"><button v-for="pin in feed.slice(0,3)" :key="pin.id" class="feed-card" @click="selected=pin;map?.setView([pin.lat,pin.lng],16)"><span class="card-art" :style="{'--pin-color':pin.color}">{{pin.icon}}</span><b>{{pin.title}}</b><small>{{pin.desc}}</small></button></div>
-  </section>
   <button class="publish-btn" @click="mapStatus='发布功能将在下一阶段接入'">＋</button>
   <footer class="bottom-nav"><button class="current"><b>◆</b><small>首页</small></button><button><b>♧</b><small>消息</small></button><button><b>♙</b><small>我的</small></button></footer>
 </main>
