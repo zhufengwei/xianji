@@ -74,7 +74,7 @@ function renderMarkers() {
   if (!map) return
   markerInstances.forEach(m=>m.remove()); markerInstances=[]
   filteredPins.value.forEach(p => {
-    const icon = L.divIcon({className:'xianji-marker-wrap',html:'<div class="map-marker" style="--pin-color:'+p.color+'"><span>'+p.icon+'</span><b>'+p.title+'</b></div>',iconSize:[96,76],iconAnchor:[48,68]})
+    const icon = L.divIcon({className:'xianji-marker-wrap',html:'<div class="map-marker" style="--pin-color:'+p.color+'"><span class="marker-icon">'+p.icon+'</span><b>'+p.title+'</b></div>',iconSize:[96,76],iconAnchor:[48,68]})
     const marker = L.marker([p.lat,p.lng],{icon}).addTo(map!)
     const popupHtml = '<div class="pin-popup"><strong>'+p.title+'</strong><div class="pin-popup-meta">'+p.kind+' · '+p.status+'</div><p>'+p.desc+'</p></div>'
     marker.bindPopup(popupHtml,{className:'xianji-popup',closeButton:true,autoPan:true,maxWidth:220})
@@ -83,9 +83,9 @@ function renderMarkers() {
 }
 function initMap() {
   map = L.map('real-map',{zoomControl:false,attributionControl:true,preferCanvas:true}).setView([30.8944,120.0868],14)
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'}).addTo(map)
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>'}).addTo(map)
   L.control.zoom({position:'bottomright'}).addTo(map)
-  mapStatus.value='真实地图已加载 · 湖州吴兴区 · © OpenStreetMap'
+  mapStatus.value='彩色城市地图已加载 · © OpenStreetMap · CARTO'
   renderMarkers()
 }
 let locationWatchId: number | null = null
